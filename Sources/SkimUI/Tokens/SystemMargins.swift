@@ -63,7 +63,13 @@ enum SystemMargin {
     ///
     /// SDK 는 27.1 부터 있다고 하지만, 일부 iOS 27.2.0 기기에는 심볼이 없어 `#available` 을 통과한 뒤
     /// 빈 주소를 불러 앱이 시작하자마자 죽었다(2026-11, MiniFolder 2.21.0 Crashlytics). 부르기 전에 심볼이 있는지 본다.
+    ///
+    /// macOS 는 읽지 않고 늘 16 으로 띄운다: 막대 없는 창(플레이어·사진·음악)과 시트에서 시스템 여백이 0 으로 와서
+    /// 내용이 창 가장자리에 붙었다(2026-12, macOS 27.3).
     static let isReadable: Bool = {
+        #if os(macOS)
+        return false
+        #else
         guard #available(iOS 27.1, macOS 27.1, *) else { return false }
         return hasSymbols(
             // View.contentMargins(for:edges:alignment:) 와 그 반환 타입(opaque type descriptor)
@@ -72,6 +78,7 @@ enum SystemMargin {
             // GeometryProxy.contentMargins(for:edges:)
             "$s7SwiftUI13GeometryProxyVAAE14contentMargins3for5edgesAA10EdgeInsetsVAA18ContentMarginGuideV_AA0I0O3SetVtF",
         )
+        #endif
     }()
 
     /// 가리는 영역 API(`GeometryProxy.reservedRegions`)를 부를 수 있는지. 같은 이유로 심볼을 본다.
