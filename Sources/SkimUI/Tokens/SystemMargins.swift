@@ -221,6 +221,9 @@ private struct OcclusionAvoidingMargins: ViewModifier {
     private func inset(_ layout: OcclusionLayout, left: Bool) -> CGFloat {
         let safe = left ? layout.safeLeft : layout.safeRight
         let margin = left ? layout.marginLeft : layout.marginRight
+        // 시스템 막대가 서는 변은 막대·상태 표시를 숨겨 안전 영역이 0 이어도 시스템 여백이 0 으로 온다(펼친 iPhone Duo).
+        // 내용이 화면 끝에 붙지 않게 반대쪽 변의 여백을 쓴다.
+        if safe == 0, margin == 0 { return max(layout.marginLeft, layout.marginRight) }
         guard safe > 0, frame.width > 0 else { return safe + margin }
         // 그 변의 안전 영역 띠 안에 있는 가리는 영역.
         let strip = left
