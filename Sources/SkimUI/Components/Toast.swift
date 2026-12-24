@@ -22,6 +22,8 @@ public enum ToastType: Sendable {
 /// - Note: Set `duration` to `nil` for a persistent toast that won't auto-dismiss.
 /// - Note: `type` picks the badge color; `icon` replaces the glyph inside it.
 ///   `systemImage` is kept for SF Symbols but prefer `icon`.
+/// - Note: `isLoading` puts a spinner in the badge. Show it with `duration: nil`, then
+/// `dismiss(_:)` it when the work ends.
 /// - Note: A title-only toast without a close button is a compact capsule; anything more is a card.
 public struct ToastValue: Equatable, Identifiable, Sendable {
     public let id: UUID
@@ -32,6 +34,7 @@ public struct ToastValue: Equatable, Identifiable, Sendable {
     let systemImage: String?
     let duration: TimeInterval?
     let showCloseButton: Bool
+    let isLoading: Bool
 
     var isCompact: Bool {
         message == nil && !showCloseButton
@@ -46,6 +49,7 @@ public struct ToastValue: Equatable, Identifiable, Sendable {
         systemImage: String? = nil,
         duration: TimeInterval? = 3.0,
         showCloseButton: Bool? = nil,
+        isLoading: Bool = false,
     ) {
         self.id = id
         self.title = title
@@ -54,8 +58,9 @@ public struct ToastValue: Equatable, Identifiable, Sendable {
         self.icon = icon
         self.systemImage = systemImage
         self.duration = duration
-        // 기본값: 저절로 닫히지 않을 때만 닫기 버튼을 둔다.
-        self.showCloseButton = showCloseButton ?? (duration == nil)
+        self.isLoading = isLoading
+        // 기본값: 저절로 닫히지 않을 때만 닫기 버튼을 둔다. 진행 표시는 일이 끝나면 앱이 닫는다.
+        self.showCloseButton = showCloseButton ?? (duration == nil && !isLoading)
     }
 
     public static func == (lhs: ToastValue, rhs: ToastValue) -> Bool {
@@ -598,7 +603,11 @@ private struct ToastBadge: View {
 
     var body: some View {
         Group {
-            if toast.icon == nil, let systemImage = toast.systemImage {
+            if toast.isLoading {
+                ProgressView()
+                    .controlSize(.small)
+                    .tint(ink)
+            } else if toast.icon == nil, let systemImage = toast.systemImage {
                 Image(systemName: systemImage)
                     .font(.system(size: 14, weight: .bold))
             } else {
@@ -674,6 +683,7 @@ extension View {
             ),
             ToastValue(title: "3 apps added"),
             ToastValue(title: "Tap an app to remove it", icon: .pencil),
+            ToastValue(title: "Adding apps", duration: nil, isLoading: true),
         ]
 
         var body: some View {

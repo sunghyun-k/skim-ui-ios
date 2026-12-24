@@ -49,7 +49,7 @@ Most of SkimUI is about how things *feel*, not just how they look.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/sunghyun-k/skim-ui-ios", from: "1.1.1"),
+    .package(url: "https://github.com/sunghyun-k/skim-ui-ios", from: "1.2.0"),
 ]
 ```
 
@@ -151,6 +151,9 @@ presentToast(ToastValue(title: "Storage almost full", message: "Free up space to
 let lost = ToastValue(title: "Connection lost", type: .danger, duration: nil) // stays until closed
 presentToast(lost)
 presentToast.dismiss(lost.id)
+
+let adding = ToastValue(title: "Adding apps", duration: nil, isLoading: true) // a spinner; dismiss it when done
+presentToast(adding)
 ```
 
 `type` picks the badge color (`.default`, `.success`, `.warning`, `.danger`) and `icon:` swaps the glyph inside it.
