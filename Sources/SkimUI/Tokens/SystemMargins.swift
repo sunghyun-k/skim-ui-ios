@@ -68,16 +68,16 @@ enum SystemMargin {
     /// 내용이 창 가장자리에 붙었다(2026-12, macOS 27.3).
     static let isReadable: Bool = {
         #if os(macOS)
-        return false
+            return false
         #else
-        guard #available(iOS 27.1, macOS 27.1, *) else { return false }
-        return hasSymbols(
-            // View.contentMargins(for:edges:alignment:) 와 그 반환 타입(opaque type descriptor)
-            "$s7SwiftUI4ViewPAAE14contentMargins3for5edges9alignmentQrAA18ContentMarginGuideV_AA4EdgeO3SetVAA9AlignmentVSgtF",
-            "$s7SwiftUI4ViewPAAE14contentMargins3for5edges9alignmentQrAA18ContentMarginGuideV_AA4EdgeO3SetVAA9AlignmentVSgtFQOMQ",
-            // GeometryProxy.contentMargins(for:edges:)
-            "$s7SwiftUI13GeometryProxyVAAE14contentMargins3for5edgesAA10EdgeInsetsVAA18ContentMarginGuideV_AA0I0O3SetVtF",
-        )
+            guard #available(iOS 27.1, macOS 27.1, *) else { return false }
+            return hasSymbols(
+                // View.contentMargins(for:edges:alignment:) 와 그 반환 타입(opaque type descriptor)
+                "$s7SwiftUI4ViewPAAE14contentMargins3for5edges9alignmentQrAA18ContentMarginGuideV_AA4EdgeO3SetVAA9AlignmentVSgtF",
+                "$s7SwiftUI4ViewPAAE14contentMargins3for5edges9alignmentQrAA18ContentMarginGuideV_AA4EdgeO3SetVAA9AlignmentVSgtFQOMQ",
+                // GeometryProxy.contentMargins(for:edges:)
+                "$s7SwiftUI13GeometryProxyVAAE14contentMargins3for5edgesAA10EdgeInsetsVAA18ContentMarginGuideV_AA0I0O3SetVtF",
+            )
         #endif
     }()
 
@@ -151,32 +151,36 @@ private struct OcclusionAwareLayout: ViewModifier {
     @Environment(\.layoutDirection) private var layoutDirection
 
     func body(content: Content) -> some View {
-        // 바깥 ZStack 은 안전 영역 안에 두고 안전 영역·시스템 여백을 잰다. 안은 가로 안전 영역을 무시한다.
-        ZStack {
-            content
-                .environment(\.occlusionLayout, layout)
-                .ignoresSafeArea(edges: .horizontal)
-        }
-        .onGeometryChange(for: [CGFloat].self) { proxy in
-            let safe = proxy.safeAreaInsets
-            let margins = proxy.systemMargins
-            return [safe.leading, safe.trailing, margins.leading, margins.trailing]
-        } action: { values in
-            let rtl = layoutDirection == .rightToLeft
-            layout.safeLeft = rtl ? values[1] : values[0]
-            layout.safeRight = rtl ? values[0] : values[1]
-            layout.marginLeft = rtl ? values[3] : values[2]
-            layout.marginRight = rtl ? values[2] : values[3]
-        }
-        .background {
-            // `ignoresSafeArea` 뒤의 `onGeometryChange` 는 넓어지기 전 크기·영역을 받아, 읽는 뷰를 따로 넓힌다.
-            GeometryReader { proxy in
-                Color.clear.onChange(of: Self.occlusions(proxy), initial: true) { _, frames in
-                    layout.occlusions = frames
-                }
+        // 재는 뷰(`Color.clear`)는 안전 영역 안에 두고 내용은 그 위에 얹는다. 내용을 감싸서 재면 안 된다: 막대가 화면보다
+        // 넓어지는 순간(iPhone Duo 커버 화면에서 전체 화면이 내려가 카메라 영역이 빠질 때) 감싼 뷰가 같이 넓어지고, 그러면
+        // 안전 영역이 줄어 막대 폭이 또 바뀐다. 이 되먹임이 소수점 끝자리에서 오가며 끝나지 않아 앱이 멈췄다(2026-12).
+        Color.clear
+            .allowsHitTesting(false)
+            .onGeometryChange(for: [CGFloat].self) { proxy in
+                let safe = proxy.safeAreaInsets
+                let margins = proxy.systemMargins
+                return [safe.leading, safe.trailing, margins.leading, margins.trailing]
+            } action: { values in
+                let rtl = layoutDirection == .rightToLeft
+                layout.safeLeft = rtl ? values[1] : values[0]
+                layout.safeRight = rtl ? values[0] : values[1]
+                layout.marginLeft = rtl ? values[3] : values[2]
+                layout.marginRight = rtl ? values[2] : values[3]
             }
-            .ignoresSafeArea()
-        }
+            .background {
+                // `ignoresSafeArea` 뒤의 `onGeometryChange` 는 넓어지기 전 크기·영역을 받아, 읽는 뷰를 따로 넓힌다.
+                GeometryReader { proxy in
+                    Color.clear.onChange(of: Self.occlusions(proxy), initial: true) { _, frames in
+                        layout.occlusions = frames
+                    }
+                }
+                .ignoresSafeArea()
+            }
+            .overlay {
+                content
+                    .environment(\.occlusionLayout, layout)
+                    .ignoresSafeArea(edges: .horizontal)
+            }
     }
 
     private static func occlusions(_ proxy: GeometryProxy) -> [CGRect] {
