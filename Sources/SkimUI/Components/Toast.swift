@@ -208,16 +208,35 @@ private struct InstallToastsModifier: ViewModifier {
             anchor.update(
                 position: position,
                 isPresented: isPresented,
-                environment: context.environment,
+                environment: ToastEnvironment(context.environment),
             )
         }
     }
 
-    /// 떠 있는 창은 SwiftUI 계층 밖이라 환경(색 구성·글자 크기·테마)을 직접 넘긴다.
+    /// 떠 있는 창이 앱 창에서 물려받는 환경. 창이 SwiftUI 계층 밖이라 직접 넘긴다.
+    ///
+    /// `environment(\.self, _:)`로 통째로 넘기지 않는다. 시트가 떠 있으면 뒤에 깔린 뿌리 화면의 환경에
+    /// 유리 강조 끔·틴트 채도 낮춤이 들어 있어서, 시트 위에 뜬 토스트까지 비활성처럼 그려진다.
+    private struct ToastEnvironment {
+        var colorScheme = ColorScheme.light
+        var dynamicTypeSize = DynamicTypeSize.large
+        var locale = Locale.current
+        var layoutDirection = LayoutDirection.leftToRight
+
+        init() {}
+
+        init(_ values: EnvironmentValues) {
+            self.colorScheme = values.colorScheme
+            self.dynamicTypeSize = values.dynamicTypeSize
+            self.locale = values.locale
+            self.layoutDirection = values.layoutDirection
+        }
+    }
+
     private struct ToastWindowRoot: View {
         let center: ToastCenter
         let position: ToastPosition
-        let environment: EnvironmentValues
+        let environment: ToastEnvironment
         let bottomObstruction: () -> CGFloat
         let onHittableFramesChange: ([CGRect]) -> Void
 
@@ -230,7 +249,10 @@ private struct InstallToastsModifier: ViewModifier {
                 onFinish: { center.didFinish() },
             )
             .onPreferenceChange(HittableFramesPreferenceKey.self) { onHittableFramesChange($0) }
-            .environment(\.self, environment)
+            .environment(\.colorScheme, environment.colorScheme)
+            .environment(\.dynamicTypeSize, environment.dynamicTypeSize)
+            .environment(\.locale, environment.locale)
+            .environment(\.layoutDirection, environment.layoutDirection)
         }
     }
 
@@ -238,7 +260,7 @@ private struct InstallToastsModifier: ViewModifier {
         private let toastCenter: ToastCenter
         private var position = ToastPosition.bottom
         private var isPresented = false
-        private var environment = EnvironmentValues()
+        private var environment = ToastEnvironment()
         private var overlayWindow: PassthroughWindow?
         private var hostingController: StatusBarForwardingHostingController<ToastWindowRoot>?
 
@@ -265,7 +287,7 @@ private struct InstallToastsModifier: ViewModifier {
             }
         }
 
-        func update(position: ToastPosition, isPresented: Bool, environment: EnvironmentValues) {
+        func update(position: ToastPosition, isPresented: Bool, environment: ToastEnvironment) {
             self.position = position
             self.isPresented = isPresented
             self.environment = environment
