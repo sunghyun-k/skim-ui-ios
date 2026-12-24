@@ -215,7 +215,7 @@ public struct SteppedSlider<Value: Hashable>: View {
                 .fill(Palette.theme)
                 .frame(width: edge)
                 Capsule()
-                    .fill(Palette.knob)
+                    .fill(AccentTheme.current.knob)
                     .overlay { Capsule().strokeBorder(Palette.popShadow, lineWidth: 0.5) }
                     .shadow(color: Palette.popShadow, radius: 1.5, y: 1)
                     .frame(width: knobWidth, height: 24)

@@ -338,7 +338,7 @@ extension PrimitiveButtonStyle where Self == PressableCardStyle {
 extension View {
     /// 시스템 토글의 켜짐 색. 앱 `tint`가 글자색(`ink1`)이라 그대로 두면 다크에서 흰 홈 위 흰 손잡이가 된다.
     public func switchTint() -> some View {
-        tint(Palette.theme)
+        tint(AccentTheme.current.switchOn)
     }
 }
 

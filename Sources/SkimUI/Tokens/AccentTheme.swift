@@ -9,11 +9,23 @@ public nonisolated struct AccentTheme: Sendable {
     public var line: Color
     /// `fill` 위 글자 (`Palette.onTheme`).
     public var onFill: Color
+    /// 켜진 스위치의 홈 (`switchTint()`). 시스템 손잡이가 흰색이라, 다크 `fill`이 흰색에 가까운 테마는 따로 준다. 기본은 `fill`.
+    public var switchOn: Color
+    /// `fill` 위에 놓이는 슬라이더 손잡이. 기본은 흰색 (`Palette.knob`).
+    public var knob: Color
 
-    public init(fill: Color, line: Color, onFill: Color) {
+    public init(
+        fill: Color,
+        line: Color,
+        onFill: Color,
+        switchOn: Color? = nil,
+        knob: Color = Palette.knob,
+    ) {
         self.fill = fill
         self.line = line
         self.onFill = onFill
+        self.switchOn = switchOn ?? fill
+        self.knob = knob
     }
 
     /// 형광 라임 (기본). Display P3 — sRGB 라임은 어두워지면 올리브로 탁해져서, sRGB 밖 채도로 형광빛을 낸다.
@@ -29,6 +41,16 @@ public nonisolated struct AccentTheme: Sendable {
         fill: Color(light: 0x007AFF, dark: 0x0A84FF),
         line: Color(light: 0x007AFF, dark: 0x0A84FF),
         onFill: Color(light: 0xFFFFFF, dark: 0xFFFFFF),
+    )
+
+    /// 무채색 (라이트 검정, 다크 흰색). 사진·영상처럼 내용의 색이 많은 앱에서 컨트롤이 색을 다투지 않게 한다.
+    /// 다크에서는 채움이 흰색이라 흰 손잡이가 묻힌다 — 스위치는 초록, 슬라이더 손잡이는 `onFill`과 같은 색.
+    public static let ink = AccentTheme(
+        fill: Palette.ink1,
+        line: Palette.ink1,
+        onFill: Palette.onInk,
+        switchOn: Palette.green,
+        knob: Palette.onInk,
     )
 
     /// 지금 테마. 진입점에서 한 번 정하고 바꾸지 않는다 (렌더 스레드에서 읽는다).

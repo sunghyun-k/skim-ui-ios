@@ -64,7 +64,7 @@ import SkimUI
 @main
 struct MyApp: App {
     init() {
-        AccentTheme.current = .blue // .lime (default), .blue, or your own
+        AccentTheme.current = .blue // .lime (default), .blue, .ink (black & white), or your own
     }
 
     var body: some Scene {
