@@ -41,6 +41,14 @@ extension View {
 }
 
 extension GeometryProxy {
+    /// 화면을 가리는 영역(카메라, Dynamic Island). 이 뷰의 좌표이고 27.1 전에는 `nil`(알 수 없음).
+    public var occlusionFrames: [CGRect]? {
+        guard SystemMargin.canReadOcclusions, #available(iOS 27.1, macOS 27.1, *) else { return nil }
+        return reservedRegions(kind: .occlusion, layoutDirectionBehavior: .fixed)
+            .filter(\.isActive)
+            .map(\.frame)
+    }
+
     /// 이 뷰가 놓인 컨테이너의 가로 시스템 여백(안전 영역 안쪽에서 잰다). 27.1 전에는 16.
     public var systemMargins: EdgeInsets {
         if SystemMargin.isReadable, #available(iOS 27.1, macOS 27.1, *) {
@@ -184,11 +192,8 @@ private struct OcclusionAwareLayout: ViewModifier {
     }
 
     private static func occlusions(_ proxy: GeometryProxy) -> [CGRect] {
-        guard SystemMargin.canReadOcclusions, #available(iOS 27.1, macOS 27.1, *) else { return [] }
         let origin = proxy.frame(in: .global).origin
-        return proxy.reservedRegions(kind: .occlusion, layoutDirectionBehavior: .fixed)
-            .filter(\.isActive)
-            .map { $0.frame.offsetBy(dx: origin.x, dy: origin.y) }
+        return (proxy.occlusionFrames ?? []).map { $0.offsetBy(dx: origin.x, dy: origin.y) }
     }
 }
 
