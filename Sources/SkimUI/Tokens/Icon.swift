@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 /// 직접 그린 아이콘 (24pt 격자 SVG, 템플릿 렌더링). SF Symbols 대신 쓴다 — 굵은 채움 도형, 둥근 모서리.
 /// 원본은 `Tools/icons.py`. 앱 고유 아이콘은 앱 에셋에 같은 규칙으로 그려 `extension Icon`에 더한다:
@@ -12,8 +15,25 @@ public struct Icon: Hashable, @unchecked Sendable {
         self.bundle = bundle
     }
 
+    /// 시스템이 그리는 자리(탭·툴바·메뉴)에 놓이는 크기.
+    static var naturalSize: CGFloat {
+        #if os(macOS)
+        18
+        #else
+        24
+        #endif
+    }
+
     public var image: Image {
-        Image(name, bundle: bundle)
+        #if os(macOS)
+        // Mac 의 메뉴와 툴바는 그림을 제 크기 그대로 놓는다. 24pt 는 글자보다 커서 줄여 준다.
+        if let icon = bundle.image(forResource: name)?.copy() as? NSImage {
+            icon.size = CGSize(width: Self.naturalSize, height: Self.naturalSize)
+            icon.isTemplate = true
+            return Image(nsImage: icon)
+        }
+        #endif
+        return Image(name, bundle: bundle)
     }
 }
 
@@ -132,13 +152,79 @@ extension Icon {
 
 extension Label where Title == Text, Icon == Image {
     /// `Label("알림", icon: .bell)` — 탭 바·메뉴·툴바에서 시스템 모양 그대로 쓰인다.
+    @_disfavoredOverload
     public init(_ title: String, icon: SkimUI.Icon) {
         self.init { Text(title) } icon: { icon.image }
     }
 
+    @_disfavoredOverload
     public init(_ title: LocalizedStringResource, icon: SkimUI.Icon) {
         self.init { Text(title) } icon: { icon.image }
     }
+}
+
+extension Label where Title == Text, Icon == Image {
+    /// 글자 리터럴은 `LocalizedStringKey` 로 받는다(시스템 `Label(_:systemImage:)` 와 같은 쓰임).
+    public init(_ title: LocalizedStringKey, icon: SkimUI.Icon) {
+        self.init { Text(title) } icon: { icon.image }
+    }
+}
+
+extension Button where Label == SwiftUI.Label<Text, Image> {
+    /// `Button("닫기", icon: .close) { … }`. 시스템 `Button(_:systemImage:)` 자리에 쓴다.
+    /// 화면 안에서 크기를 정하려면 `.labelStyle(.icon(20))`.
+    @MainActor
+    public init(_ title: LocalizedStringKey, icon: Icon, role: ButtonRole? = nil, action: @escaping () -> Void) {
+        self.init(role: role, action: { action() }) { SwiftUI.Label(title, icon: icon) }
+    }
+
+    @MainActor
+    @_disfavoredOverload
+    public init(_ title: some StringProtocol, icon: Icon, role: ButtonRole? = nil, action: @escaping () -> Void) {
+        self.init(role: role, action: { action() }) { SwiftUI.Label(String(title), icon: icon) }
+    }
+}
+
+extension Menu where Label == SwiftUI.Label<Text, Image> {
+    public init(_ title: LocalizedStringKey, icon: Icon, @ViewBuilder content: () -> Content) {
+        self.init(content: content) { SwiftUI.Label(title, icon: icon) }
+    }
+}
+
+extension Tab where Value: Hashable, Content: View, Label == SwiftUI.Label<Text, Image> {
+    public init(_ title: LocalizedStringKey, icon: Icon, value: Value, @ViewBuilder content: () -> Content) {
+        self.init(value: value, content: content) { SwiftUI.Label(title, icon: icon) }
+    }
+}
+
+extension Toggle where Label == SwiftUI.Label<Text, Image> {
+    public init(_ title: LocalizedStringKey, icon: Icon, isOn: Binding<Bool>) {
+        self.init(isOn: isOn) { SwiftUI.Label(title, icon: icon) }
+    }
+}
+
+/// 24pt 격자 아이콘을 원하는 크기로 줄여 그리는 라벨. 이름은 감추거나(기본) 옆에 둔다. 감춰도 VoiceOver 는 읽는다.
+public struct IconLabelStyle: LabelStyle {
+    let size: CGFloat
+    let showsTitle: Bool
+
+    public func makeBody(configuration: Configuration) -> some View {
+        let icon = configuration.icon.scaleEffect(size / SkimUI.Icon.naturalSize).frame(width: size, height: size)
+        if showsTitle {
+            HStack(spacing: Space.s) {
+                icon.accessibilityHidden(true)
+                configuration.title
+            }
+        } else {
+            icon.accessibilityRepresentation { configuration.title }
+        }
+    }
+}
+
+extension LabelStyle where Self == IconLabelStyle {
+    /// 아이콘만. 시스템이 그리는 자리(탭·툴바·메뉴)에는 쓰지 않는다.
+    public static func icon(_ size: CGFloat) -> IconLabelStyle { IconLabelStyle(size: size, showsTitle: false) }
+    public static func iconAndTitle(_ size: CGFloat) -> IconLabelStyle { IconLabelStyle(size: size, showsTitle: true) }
 }
 
 /// 아이콘 한 개를 글자 크기에 맞춰 그린다.
