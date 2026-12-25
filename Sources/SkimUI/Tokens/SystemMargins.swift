@@ -6,10 +6,18 @@ extension View {
     ///
     /// 여백은 기기·방향에 따라 16 또는 20이고, 접힌 iPhone Duo 에서는 막대 쪽이 0, 반대쪽이 20처럼 좌우가 다르다.
     /// 고정 여백은 안전 영역에서 재므로 이런 기기에서 어긋난다. iOS·macOS 27.1 전에는 16 으로 띄운다.
+    ///
+    /// 가로 여백을 주면 받은 폭을 채우고 내용은 앞쪽(leading)에 놓는다.
     @ViewBuilder
     public func systemMargins(_ edges: Edge.Set = .horizontal) -> some View {
         if SystemMargin.isReadable, #available(iOS 27.1, macOS 27.1, *) {
-            contentMargins(for: .container, edges: edges)
+            let vertical = edges.intersection(.vertical)
+            if vertical.isEmpty {
+                modifier(HorizontalSystemMargins(edges: edges))
+            } else {
+                modifier(HorizontalSystemMargins(edges: edges.intersection(.horizontal)))
+                    .contentMargins(for: .container, edges: vertical)
+            }
         } else {
             padding(edges, SystemMargin.fallback)
         }
@@ -100,6 +108,90 @@ enum SystemMargin {
     private static func hasSymbols(_ names: String...) -> Bool {
         let handle = UnsafeMutableRawPointer(bitPattern: -2) // RTLD_DEFAULT
         return names.allSatisfy { dlsym(handle, $0) != nil }
+    }
+}
+
+/// 가로 시스템 여백.
+///
+/// 시스템의 `contentMargins(for: .container)` 는 크기를 잴 때 여백을 0 으로, 놓을 때 실제 값으로 친다. 그래서 여백만큼
+/// 좁아져 줄이 바뀌는 글은 한 줄 모자란 높이로 계산되어 아래 내용과 겹쳤다(2026-12, iPhone Duo). 여백을 읽어 두고
+/// 두 단계 모두 같은 값을 쓴다.
+private struct HorizontalSystemMargins: ViewModifier {
+    let edges: Edge.Set
+    @State private var margins: EdgeInsets?
+
+    func body(content: Content) -> some View {
+        let known = margins ?? EdgeInsets(
+            top: 0,
+            leading: edges.contains(.leading) ? SystemMargin.fallback : 0,
+            bottom: 0,
+            trailing: edges.contains(.trailing) ? SystemMargin.fallback : 0,
+        )
+        MarginLayout(leading: known.leading, trailing: known.trailing) {
+            // 단일 뷰로 묶는다. 여러 뷰를 돌려주는 내용이어도 배치 대상은 하나다.
+            VStack(alignment: .leading, spacing: 0) { content }
+            Color.clear
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                .onGeometryChange(for: EdgeInsets.self) { proxy in
+                    let all = proxy.systemMargins
+                    return EdgeInsets(
+                        top: 0,
+                        leading: edges.contains(.leading) ? all.leading : 0,
+                        bottom: 0,
+                        trailing: edges.contains(.trailing) ? all.trailing : 0,
+                    )
+                } action: { value in
+                    if margins == nil {
+                        // 처음 읽은 값으로 옮겨 가는 움직임은 보이지 않게 한다.
+                        var transaction = Transaction()
+                        transaction.disablesAnimations = true
+                        withTransaction(transaction) { margins = value }
+                    } else {
+                        margins = value
+                    }
+                }
+        }
+    }
+}
+
+/// 첫 뷰를 여백만큼 안으로 놓고, 둘째 뷰(여백을 재는 빈 판)는 받은 폭 그대로 놓는다. 재는 판의 폭이 내용이나 여백에
+/// 따라 바뀌지 않아 되먹임이 생기지 않는다.
+private struct MarginLayout: Layout {
+    let leading: CGFloat
+    let trailing: CGFloat
+
+    private func inner(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(
+            width: proposal.width.map { max(0, $0 - leading - trailing) },
+            height: proposal.height,
+        )
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let size = subviews[0].sizeThatFits(inner(proposal))
+        if let width = proposal.width, width.isFinite {
+            return CGSize(width: width, height: size.height)
+        }
+        return CGSize(width: size.width + leading + trailing, height: size.height)
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache _: inout (),
+    ) {
+        let full = ProposedViewSize(width: bounds.width, height: proposal.height)
+        subviews[0].place(
+            at: CGPoint(x: bounds.minX + leading, y: bounds.minY),
+            proposal: inner(full),
+        )
+        subviews[1].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+
+    func spacing(subviews: Subviews, cache _: inout ()) -> ViewSpacing {
+        subviews[0].spacing
     }
 }
 
