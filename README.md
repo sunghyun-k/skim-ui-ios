@@ -208,6 +208,7 @@ extension Icon {
 
 IconView(.sim, size: 20)
 Label("Lines", icon: .sim) // tab bars, menus and toolbars keep their system look
+Button("Close", icon: .close) { dismiss() }.labelStyle(.icon(18)) // icon only, sized; VoiceOver reads the title
 ```
 
 ## Development
