@@ -200,6 +200,7 @@ private struct FloatingGlassButton: View {
 }
 
 /// 글자만 있는 버튼 ("직접 입력", "나중에"). 누르면 흐려진다.
+/// 글자 둘레까지 눌린다 (`QuietHitArea`). 배치는 글자 크기 그대로다.
 public struct QuietButtonStyle: PrimitiveButtonStyle {
     var color: Color
 
@@ -213,9 +214,21 @@ public struct QuietButtonStyle: PrimitiveButtonStyle {
                 .textRole(.callout)
                 .foregroundStyle(color)
                 .opacity(isPressed ? 0.5 : 1)
-                .contentShape(.rect)
+                .contentShape(QuietHitArea())
                 .animation(.press, value: isPressed)
         }
+    }
+}
+
+/// 글자 버튼이 눌리는 자리: 44에 못 미치면 위아래 8, 옆으로 4까지 넓힌다.
+/// 가장 좁은 버튼 간격(`Space.s`)에서도 이웃 버튼을 덮지 않는 만큼이다. 44를 다 채우려면 라벨에 `frame(minHeight:)`를 준다
+/// (버튼 바깥에 주면 자리만 커지고 눌리지 않는다).
+private struct QuietHitArea: Shape {
+    nonisolated func path(in rect: CGRect) -> Path {
+        Path(rect.insetBy(
+            dx: -min(4, max(0, (44 - rect.width) / 2)),
+            dy: -min(8, max(0, (44 - rect.height) / 2)),
+        ))
     }
 }
 
