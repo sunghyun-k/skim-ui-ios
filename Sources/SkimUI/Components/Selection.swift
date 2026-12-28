@@ -214,7 +214,7 @@ public struct OptionRow: View {
                 }
                 Spacer(minLength: Space.s)
                 if isSelected {
-                    IconView(.check, size: 16)
+                    IconView(IconTheme.current.check, size: 16)
                         .foregroundStyle(Palette.themeLine)
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }

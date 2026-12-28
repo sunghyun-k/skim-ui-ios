@@ -53,7 +53,7 @@ public struct Banner: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if let onDismiss {
                 Button(action: onDismiss) {
-                    IconView(.close, size: 12)
+                    IconView(IconTheme.current.close, size: 12)
                         .foregroundStyle(Palette.ink3)
                         .frame(width: 28, height: 28)
                         .contentShape(.rect)

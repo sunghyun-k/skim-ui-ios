@@ -566,7 +566,7 @@ private struct SingleToastView: View {
                     Button {
                         dismiss()
                     } label: {
-                        IconView(.close, size: 11)
+                        IconView(IconTheme.current.close, size: 11)
                             .foregroundStyle(Palette.ink3)
                             .frame(width: 24, height: 24)
                             .background(Circle().fill(Palette.fill3))
@@ -597,10 +597,10 @@ private struct ToastBadge: View {
             return icon
         }
         return switch toast.type {
-        case .default: .bell
-        case .success: .check
-        case .warning: .exclamation
-        case .danger: .close
+        case .default: IconTheme.current.notice
+        case .success: IconTheme.current.check
+        case .warning: IconTheme.current.warning
+        case .danger: IconTheme.current.close
         }
     }
 

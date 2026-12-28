@@ -5,7 +5,7 @@ public struct Disclosure: View {
     public init() {}
 
     public var body: some View {
-        IconView(.chevronRight, size: 13)
+        IconView(IconTheme.current.disclosure, size: 13)
             .foregroundStyle(Palette.ink4)
     }
 }
@@ -49,7 +49,7 @@ public struct ExpandableRow<Content: View>: View {
                         .foregroundStyle(Palette.ink1)
                         .multilineTextAlignment(.leading)
                     Spacer(minLength: Space.s)
-                    IconView(.chevronDown, size: 13)
+                    IconView(IconTheme.current.expand, size: 13)
                         .foregroundStyle(Palette.ink4)
                         .rotationEffect(.degrees(isExpanded.wrappedValue ? 180 : 0))
                 }

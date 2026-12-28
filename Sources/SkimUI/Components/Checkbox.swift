@@ -56,7 +56,7 @@ public struct CheckBox: View {
             shape.fill(Palette.theme)
                 .scaleEffect(isOn ? 1 : 0.6)
                 .opacity(isOn ? 1 : 0)
-            IconView(.check, size: size * 0.68)
+            IconView(IconTheme.current.check, size: size * 0.68)
                 .foregroundStyle(Palette.onTheme)
                 .scaleEffect(isOn ? 1 : 0.4)
                 .opacity(isOn ? 1 : 0)
