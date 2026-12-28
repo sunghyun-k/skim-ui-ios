@@ -49,7 +49,7 @@ Most of SkimUI is about how things *feel*, not just how they look.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/sunghyun-k/skim-ui-ios", from: "1.3.2"),
+    .package(url: "https://github.com/sunghyun-k/skim-ui-swift", from: "1.3.3"),
 ]
 ```
 
@@ -226,7 +226,7 @@ Banner(icon: Icon(systemName: "exclamationmark.triangle.fill"), text: "Couldn't 
 
 ## Development
 
-- **Build:** both platforms — `xcodebuild build -scheme skim-ui-ios -destination 'generic/platform=iOS Simulator'`,
+- **Build:** both platforms — `xcodebuild build -scheme skim-ui-swift -destination 'generic/platform=iOS Simulator'`,
   then the same with `'generic/platform=macOS'`.
 - **Icons:** the SVG source is `Tools/icons.py`. Edit it, run `python3 Tools/icons.py`, and add a static member to `Icon`.
 - **Header image:** `Tools/HeaderMaker.swiftpm` draws it from real components. Run `Tools/make-header.sh` to rebuild
