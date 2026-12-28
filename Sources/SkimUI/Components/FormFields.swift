@@ -235,7 +235,7 @@ public struct RevealButton: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 if !isExpanded {
-                    IconView(.plus, size: 12)
+                    IconView(IconTheme.current.add, size: 12)
                 }
                 Text(title)
             }
