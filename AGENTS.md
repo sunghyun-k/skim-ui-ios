@@ -12,8 +12,8 @@ iOS 18+ · macOS 26+ SwiftUI 디자인 시스템 (토큰 + 컴포넌트). 원칙
 iOS·macOS 둘 다 빌드한다. 고친 파일은 `swiftformat`으로 정리한다.
 
 ```bash
-xcodebuild build -scheme skim-ui-ios -destination 'generic/platform=iOS Simulator' -quiet 2>&1 | grep -E "error:|warning:"
-xcodebuild build -scheme skim-ui-ios -destination 'generic/platform=macOS' -quiet 2>&1 | grep -E "error:|warning:"
+xcodebuild build -scheme skim-ui-swift -destination 'generic/platform=iOS Simulator' -quiet 2>&1 | grep -E "error:|warning:"
+xcodebuild build -scheme skim-ui-swift -destination 'generic/platform=macOS' -quiet 2>&1 | grep -E "error:|warning:"
 ```
 
 ## macOS

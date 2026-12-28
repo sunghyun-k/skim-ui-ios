@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "skim-ui-ios",
+    name: "skim-ui-swift",
     defaultLocalization: "en",
     platforms: [
         .iOS(.v18),
