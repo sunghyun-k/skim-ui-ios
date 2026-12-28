@@ -6,13 +6,31 @@ import AppKit
 /// 직접 그린 아이콘 (24pt 격자 SVG, 템플릿 렌더링). SF Symbols 대신 쓴다 — 굵은 채움 도형, 둥근 모서리.
 /// 원본은 `Tools/icons.py`. 앱 고유 아이콘은 앱 에셋에 같은 규칙으로 그려 `extension Icon`에 더한다:
 /// `static let sim = Icon("sim", bundle: .module)`.
+///
+/// SF Symbols 로 통일하는 앱은 `Icon(systemName:)` 을 같은 자리에 넘기고, 컴포넌트 안의 기호는 `IconTheme.current` 로 바꾼다.
 public struct Icon: Hashable, @unchecked Sendable {
     public let name: String
     public let bundle: Bundle
+    /// `name` 이 SF Symbol 이름인지.
+    public let isSystem: Bool
 
     public init(_ name: String, bundle: Bundle) {
         self.name = name
         self.bundle = bundle
+        self.isSystem = false
+    }
+
+    /// SF Symbol. `IconView`·`Banner`·`EmptyState`·`ToastValue` 처럼 `Icon` 을 받는 곳에 그대로 넘긴다.
+    public init(systemName: String) {
+        self.name = systemName
+        self.bundle = .main
+        self.isSystem = true
+    }
+
+    /// `size` 칸에 놓이는 SF Symbol 의 글꼴. 심볼은 글자 크기보다 넓게 그려져, 직접 그린 아이콘(칸의 5/6)과 같아 보이게 줄인다.
+    /// 작은 심볼은 획이 가늘어 보여 조금 굵게 한다.
+    public static func symbolFont(size: CGFloat) -> Font {
+        .system(size: size * 0.72, weight: size < 20 ? .semibold : .medium)
     }
 
     /// 시스템이 그리는 자리(탭·툴바·메뉴)에 놓이는 크기.
@@ -25,6 +43,7 @@ public struct Icon: Hashable, @unchecked Sendable {
     }
 
     public var image: Image {
+        if isSystem { return Image(systemName: name) }
         #if os(macOS)
         // Mac 의 메뉴와 툴바는 그림을 제 크기 그대로 놓는다. 24pt 는 글자보다 커서 줄여 준다.
         if let icon = bundle.image(forResource: name)?.copy() as? NSImage {
@@ -321,7 +340,11 @@ public struct IconLabelStyle: LabelStyle {
     let showsTitle: Bool
 
     public func makeBody(configuration: Configuration) -> some View {
-        let icon = configuration.icon.scaleEffect(size / SkimUI.Icon.naturalSize).frame(width: size, height: size)
+        // 글꼴은 SF Symbol 에만 듣는다.
+        let icon = configuration.icon
+            .font(SkimUI.Icon.symbolFont(size: SkimUI.Icon.naturalSize))
+            .scaleEffect(size / SkimUI.Icon.naturalSize)
+            .frame(width: size, height: size)
         if showsTitle {
             HStack(spacing: Space.s) {
                 icon.accessibilityHidden(true)
@@ -350,11 +373,18 @@ public struct IconView: View {
     }
 
     public var body: some View {
-        icon.image
-            .resizable()
-            .renderingMode(.template)
-            .scaledToFit()
-            .frame(width: size, height: size)
-            .accessibilityHidden(true)
+        Group {
+            if icon.isSystem {
+                // 심볼마다 폭이 달라 늘려 채우지 않고 글꼴 크기로 그린다. 칸은 같아서 줄이 맞고, 넓은 심볼은 칸 밖으로 조금 나간다.
+                icon.image.font(Icon.symbolFont(size: size))
+            } else {
+                icon.image
+                    .resizable()
+                    .renderingMode(.template)
+                    .scaledToFit()
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }

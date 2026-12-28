@@ -132,6 +132,16 @@ public struct Storybook: View {
                     .frame(width: 44, height: 44)
                     .background(Circle().fill(Palette.fill3))
             }
+            // SF Symbol 도 같은 칸에 같은 크기로 놓인다.
+            ForEach(
+                ["folder.fill", "play.fill", "server.rack", "speaker.wave.2.fill", "checkmark"],
+                id: \.self,
+            ) { name in
+                IconView(Icon(systemName: name), size: 22)
+                    .foregroundStyle(Palette.ink1)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(Palette.fill3))
+            }
         }
         .card(padding: Space.l)
     }

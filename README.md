@@ -119,7 +119,8 @@ Every component lives in `Storybook()` — show it from a debug screen or open i
    (Liquid Glass on iOS 26). SkimUI restyles the surfaces, text and icons inside them.
 
 In screen code, use `Palette` and `.textRole(_:)` instead of system colors (`Color.red`, `.secondary`).
-Prefer `Icon` over SF Symbols, and reach for a symbol only when `Icon` has no fitting shape.
+Prefer `Icon` over SF Symbols, and reach for a symbol only when `Icon` has no fitting shape. An app that wants SF Symbols
+everywhere can switch as a whole — see [Icons](#icons).
 
 ## Components
 
@@ -175,7 +176,8 @@ Touches outside a toast reach the app underneath, and the status bar keeps follo
 | `Space`, `Radius` | 4pt grid; continuous corners (`card` 26, `inner` 15, `track` 12.5, `control` 9) |
 | Screen margins | `.systemMargins()`, `.systemScrollMargins()` (the system's container margins: 16 or 20 by device and orientation, uneven on a folded iPhone Duo; 16 before iOS 27.1), `GeometryProxy.systemMargins`. For full-screen media with hidden bars: `.occlusionAwareLayout()` on the container and `.systemMarginsAvoidingOcclusion()` on each bar, which keeps clear of the camera only where a bar meets it. `Space.gutter` (fixed 16) is deprecated |
 | `Animation` | `.strongOut`, `.fill`, `.press`, `.roll`, `.soft` |
-| `Icon`, `IconView` | Hand-drawn 24pt template icons |
+| `Icon`, `IconView` | Hand-drawn 24pt template icons, or an SF Symbol with `Icon(systemName:)` |
+| `IconTheme` | Glyphs the components draw themselves (disclosure, check, close, toast badges): `.drawn` or `.system` |
 | `Tone` | `neutral` · `calm` · `caution` · `alert` → `color`, `fillColor`, `isColored` |
 
 Yellow, lime, mint, aqua and cyan are too light for text on white — use them for graphics only.
@@ -210,6 +212,17 @@ IconView(.sim, size: 20)
 Label("Lines", icon: .sim) // tab bars, menus and toolbars keep their system look
 Button("Close", icon: .close) { dismiss() }.labelStyle(.icon(18)) // icon only, sized; VoiceOver reads the title
 ```
+
+To use SF Symbols throughout an app, wrap names in `Icon(systemName:)` wherever an `Icon` is taken, and switch the glyphs
+inside the components once at launch:
+
+```swift
+IconTheme.current = .system // before any view is drawn, next to AccentTheme.current
+
+Banner(icon: Icon(systemName: "exclamationmark.triangle.fill"), text: "Couldn't sync")
+```
+
+`IconView` draws a symbol by font size in a fixed square, so rows line up even though symbols differ in width.
 
 ## Development
 
