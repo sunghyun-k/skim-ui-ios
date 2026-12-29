@@ -139,7 +139,8 @@ public struct MeterRow: View {
 }
 
 /// 라벨 열 + 값 + (선택) 오른쪽 글자 버튼. 회선 상세·등록 확인의 줄 ("할인 종료  2026년 12월 31일 · D-74  [수정]").
-/// 아래에 1pt 선. 라벨 열은 88pt 고정 — 줄마다 값이 같은 세로선에서 시작한다.
+/// 아래에 1pt 선. 라벨 열은 88pt — 줄마다 값이 같은 세로선에서 시작한다.
+/// 라벨의 한 낱말이 그보다 길면(조지아어·말라얄람어 등) 낱말이 끊기지 않게 넓힌다. `RowGroup` 안에서는 모든 줄이 함께 넓어진다.
 public struct LabeledRow: View {
     let label: String
     let value: String
@@ -149,7 +150,13 @@ public struct LabeledRow: View {
     let action: (() -> Void)?
 
     @ScaledMetric(relativeTo: .footnote) private var labelWidth: CGFloat = 88
+    @State private var ownColumn = LabelColumn()
+    @Environment(\.labelColumn) private var sharedColumn
     @Environment(\.isInRowGroup) private var isInRowGroup
+
+    private var column: LabelColumn {
+        sharedColumn ?? ownColumn
+    }
 
     /// - Parameters:
     ///   - note: 값 아래 작은 한 줄 ("10.9부터 측정 · 그 전은 빠져 있음").
@@ -176,7 +183,8 @@ public struct LabeledRow: View {
                 Text(label)
                     .textRole(.footnote)
                     .foregroundStyle(Palette.ink3)
-                    .frame(width: labelWidth, alignment: .leading)
+                    .frame(width: column.width(minimum: labelWidth), alignment: .leading)
+                    .background { longestWord }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(value)
                         .textRole(.callout)
@@ -202,6 +210,36 @@ public struct LabeledRow: View {
         }
         .accessibilityElement(children: .combine)
     }
+
+    /// 보이지 않게 재기만 한다.
+    private var longestWord: some View {
+        let words = label.split { $0.isWhitespace }
+        return Text(verbatim: words.max { $0.count < $1.count }.map(String.init) ?? "")
+            .textRole(.footnote)
+            .lineLimit(1)
+            .fixedSize()
+            .hidden()
+            .accessibilityHidden(true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
+                column.words[label] = $0
+            }
+    }
+}
+
+/// 라벨 열의 폭을 정하는, 라벨마다 가장 긴 낱말의 폭. `RowGroup` 이 하나를 두어 안의 줄이 같이 쓴다.
+@MainActor
+@Observable
+final class LabelColumn {
+    var words: [String: CGFloat] = [:]
+
+    /// 값이 놓일 자리가 남게 한 배 반까지만 넓힌다.
+    func width(minimum: CGFloat) -> CGFloat {
+        min(max(words.values.max()?.rounded(.up) ?? 0, minimum), minimum * 1.5)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var labelColumn: LabelColumn?
 }
 
 /// 두 줄 행 + 아래 1pt 선 (`RowGroup` 안에서는 선 대신 묶음이 나눈다): "해지한 요금제로 표시 / 요금제 정보는 보관합니다" ……… [토글·값·›].

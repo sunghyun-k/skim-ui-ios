@@ -6,6 +6,7 @@ import SwiftUI
 public struct RowGroup<Content: View>: View {
     let title: String?
     let content: Content
+    @State private var labelColumn = LabelColumn()
 
     public init(_ title: String? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -28,6 +29,7 @@ public struct RowGroup<Content: View>: View {
                 }
             }
             .environment(\.isInRowGroup, true)
+            .environment(\.labelColumn, labelColumn)
             .background(CardBackground())
             .clipShape(.rect(cornerRadius: Radius.card, style: .continuous))
         }
