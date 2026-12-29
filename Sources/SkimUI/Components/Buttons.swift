@@ -117,7 +117,7 @@ private struct CapsuleButton: View {
     var body: some View {
         label
             .textRole(size.role)
-            .lineLimit(1)
+            .buttonLabelLines()
             .foregroundStyle(foreground)
             .padding(.horizontal, size.padding)
             .frame(
@@ -175,6 +175,15 @@ public struct FloatingButtonStyle: PrimitiveButtonStyle {
     }
 }
 
+extension View {
+    /// 글이 긴 언어나 큰 글자에서는 자르지 않고 두 줄까지 접는다. 한 줄이면 버튼 높이는 그대로다.
+    fileprivate func buttonLabelLines() -> some View {
+        lineLimit(2)
+            .multilineTextAlignment(.center)
+            .padding(.vertical, 4)
+    }
+}
+
 @available(iOS 26, *)
 private struct FloatingGlassButton: View {
     let label: PrimitiveButtonStyleConfiguration.Label
@@ -184,7 +193,7 @@ private struct FloatingGlassButton: View {
     var body: some View {
         label
             .textRole(ButtonSize.large.role)
-            .lineLimit(1)
+            .buttonLabelLines()
             .foregroundStyle(isEnabled ? (tint == .theme ? Palette.onTheme : Palette.onInk) :
                 Palette.ink4)
             .padding(.horizontal, ButtonSize.large.padding)
