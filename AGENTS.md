@@ -37,7 +37,7 @@ xcodebuild build -scheme skim-ui-swift -destination 'generic/platform=macOS' -qu
 - 테마색은 `AccentTheme.current`에서만 나온다. 컴포넌트에 라임 같은 값을 박지 않는다.
 - 렌더 스레드에서 불리는 것(동적 색 클로저·`Shape.path`)은 `nonisolated`.
 - 버튼 스타일은 `PrimitiveButtonStyle` + `PressableButton` (스크롤 뷰 안에서도 바로 눌림).
-- 라이브러리 안의 문구는 `String(localized: "...", bundle: .module)` + `Resources/Localizable.xcstrings` (en 기준, ko 번역).
+- 라이브러리 안의 문구는 `String(localized: "...", bundle: .module)` + `Resources/Localizable.xcstrings` (en 기준, 63개 언어).
 - 아이콘은 `Tools/icons.py`가 원본. 고친 뒤 `python3 Tools/icons.py`.
 - 컴포넌트를 더하면 `Storybook`과 README 표에도 넣는다.
 - README 이미지는 저장소에 넣지 않는다 (SwiftPM이 저장소를 통째로 받는다). `Tools/out/`에 만든 뒤 사용자가 GitHub 이슈
